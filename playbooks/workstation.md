@@ -31,6 +31,10 @@ What is installed is listed in `workstation/workstation.json`; the personal rule
 For the Codex CLI footer alone, use python scaffold.py workstation --codex-footer-only. The full setup also
 installs this preset. Existing footer selections are preserved. Merging into existing TOML requires Python 3.11+.
 
+Workstation setup sets Codex's user defaults to `approval_policy = "on-request"` and
+`approvals_reviewer = "auto_review"` ("Approve for me"). Explicit user settings take precedence.
+To install just these defaults on an existing machine, run `python scaffold.py workstation --codex-approvals-only`.
+
 ## When the user wants something added
 
 A personal setting, skill or rule the user wants on every computer goes into `workstation/` in the scaffold

@@ -613,31 +613,14 @@ def deep_merge(base: dict, add: dict, path="") -> list[str]:
     return changed
 
 
-def install_codex_footer(sync: Sync, items: list[str]):
-    """Seed the native footer once, preserving choices made later with /statusline."""
-    rel = ".codex/config.toml"
-    path = sync.root / rel
-    original = path.read_bytes() if path.exists() else b""
-    newline = "\r\n" if b"\r\n" in original else "\n"
+def codex_footer_text(text, config, items, newline, parser):
     entry = "status_line = " + json.dumps(items) + newline
-    text = original.decode("utf-8")
     section = "[tui]" + newline + entry
     if text:
-        try:
-            import tomllib
-        except ImportError:
-            sync.note("i", rel, "use Python 3.11+ to merge the footer into existing TOML")
-            return
-        try:
-            config = tomllib.loads(text)
-        except tomllib.TOMLDecodeError as exc:
-            sync.note("i", rel, f"could not read TOML: {exc}")
-            return
-        tui = config.setdefault("tui", {})
+        tui = config.get("tui", {})
         if "status_line" in tui:
-            sync.note("=", rel, "existing Codex footer kept")
-            return
-        tui["status_line"] = items
+            return text
+        config = {**config, "tui": {**tui, "status_line": items}}
         # Validate the complete result before writing, including for quoted or inline tables.
         proposals = [text + newline + section, "tui." + entry + text]
         for header in re.finditer(r"""(?m)^[ \t]*\[[ \t]*(?:tui|"tui"|'tui')[ \t]*\][ \t]*(?:#[^\r\n]*)?\r?$""", text):
@@ -647,16 +630,56 @@ def install_codex_footer(sync: Sync, items: list[str]):
             proposals.append(prefix + ("" if prefix.endswith("\n") else newline) + entry + text[pos:])
         for proposal in proposals:
             try:
-                if tomllib.loads(proposal) == config:
-                    section = proposal
-                    break
-            except tomllib.TOMLDecodeError:
+                if parser.loads(proposal) == config:
+                    return proposal
+            except parser.TOMLDecodeError:
                 continue
-        else:
-            sync.note("i", rel, "could not safely insert the footer; select it with /statusline")
+        return None
+    return section
+
+
+def install_codex_config(sync: Sync, rel: str, approvals: dict, footer: list[str] | None):
+    """Seed missing user preferences while preserving tables, comments and explicit choices."""
+    path = sync.root / rel
+    original = path.read_bytes() if path.exists() else b""
+    newline = "\r\n" if b"\r\n" in original else "\n"
+    encoding = "utf-8-sig" if original.startswith(b"\xef\xbb\xbf") else "utf-8"
+    text = original.decode(encoding)
+    config = {}
+    parser = None
+    if text:
+        try:
+            import tomllib as parser
+        except ImportError:
+            sync.note("i", rel, "use Python 3.11+ to merge settings into existing TOML")
             return
-    sync.write(rel, section.encode("utf-8"))
-    sync.note("*", rel, "Codex footer preset added")
+        try:
+            config = parser.loads(text)
+        except parser.TOMLDecodeError as exc:
+            sync.note("i", rel, f"could not read TOML: {exc}")
+            return
+
+    if footer is not None:
+        updated = codex_footer_text(text, config, footer, newline, parser)
+        if updated is None:
+            sync.note("i", rel, "could not safely insert the footer; select it with /statusline")
+        elif updated != text:
+            text = updated
+            sync.note("*", rel, "Codex footer preset added")
+        else:
+            sync.note("=", rel, "existing Codex footer kept")
+
+    missing = {key: value for key, value in approvals.items() if key not in config}
+    if missing:
+        entries = [f"{key} = {json.dumps(value)}" for key, value in missing.items()]
+        text = newline.join(entries) + newline + (newline if text else "") + text
+        sync.note("*", rel, "Codex approval defaults added: " + ", ".join(missing))
+    for key, value in approvals.items():
+        if key in config and config[key] != value:
+            sync.note("i", rel, f"existing {key} overrides the workstation default")
+    data = text.encode(encoding)
+    if data != original:
+        sync.write(rel, data)
 
 
 def cmd_workstation(args):
@@ -666,8 +689,12 @@ def cmd_workstation(args):
     conf = json.loads((ws / "workstation.json").read_text(encoding="utf-8"))
     sync = Sync(home, WORKSTATION_MANIFEST, ".scaffold/incoming-workstation", args.dry_run, args.force,
                 {"SCAFFOLD_HOME": HOME.as_posix()})
-    install_codex_footer(sync, conf["codex_footer"])
-    if args.codex_footer_only:
+    codex_dir = ".codex" if args.home else os.environ.get("CODEX_HOME") or ".codex"
+    rel = (Path(codex_dir).expanduser() / "config.toml").as_posix()
+    approvals = {} if args.codex_footer_only else conf["codex_approval_defaults"]
+    footer = None if args.codex_approvals_only else conf["codex_footer"]
+    install_codex_config(sync, rel, approvals, footer)
+    if args.codex_footer_only or args.codex_approvals_only:
         sync.print("workstation")
         return
     deliveries = []
@@ -813,7 +840,9 @@ def main(argv=None):
         p.set_defaults(fn=fn)
     p = sub.add_parser("workstation")
     p.add_argument("--home", help="home folder to install into (default: yours)")
-    p.add_argument("--codex-footer-only", action="store_true", help="install only the native Codex CLI footer")
+    only = p.add_mutually_exclusive_group()
+    only.add_argument("--codex-footer-only", action="store_true", help="install only the native Codex CLI footer")
+    only.add_argument("--codex-approvals-only", action="store_true", help="install only Codex approval defaults")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--force", action="store_true")
     p.add_argument("--stale-ok", action="store_true", help="go on although the scaffold clone is behind")

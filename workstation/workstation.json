@@ -40,6 +40,10 @@
     }
   ],
   "codex_footer": ["model-with-reasoning", "current-dir", "git-branch", "branch-changes", "context-used", "five-hour-limit", "weekly-limit"],
+  "codex_approval_defaults": {
+    "approval_policy": "on-request",
+    "approvals_reviewer": "auto_review"
+  },
   "terminal_schemes": {
     "from": "terminal/schemes.json",
     "to": [

@@ -21,7 +21,7 @@ Updated: 2026-11-27
 - **Workstation**: personal rules, skills (`scaffold`, `scaffold-propose`, `grill-me`), status line, desktop
   notifications (`notify.py`: a permission prompt, or a turn over 30 s finished), Claude Code themes with matching
   Windows Terminal schemes, the Codex footer, environment variables. Installed on two workstations; notifications
-  on one so far.
+  on one so far. Setup defaults Codex to "Approve for me" and preserves explicit user preferences.
 - **scaffold.py** stops when the clone is behind its upstream (apply, update, workstation) and when a project was
   updated from a scaffold commit the clone lacks (update; `status` warns). `--stale-ok` goes on.
 - **Wrap-up guard**: tells the agent to wrap up at 90 % context and shows the user a one-line notice;
