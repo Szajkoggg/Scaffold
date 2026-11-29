@@ -92,6 +92,8 @@ Created: YYYY-MM-DD
 
 ## Working through a plan
 
+- When a plan stops, put the immediate blocker on one line under `Status: stopped` as `Stop reason: <reason>`.
+  Remove that line when work resumes.
 - Before each step, reread its "Done when" and the stop conditions.
 - Tick the step and add a note when it differs from the plan; commit per step.
 - In attended mode, report after each step in a line or two and continue unless the user stops you, or the step

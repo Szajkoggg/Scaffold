@@ -5,6 +5,10 @@ Claude Code and Codex, the personal rules, the status line and settings. Safe to
 and never overwrites what the user changed.
 
 What is installed is listed in `workstation/workstation.json`; the personal rules are `workstation/personal.md`.
+Personal skills go to `~/.claude/skills/` and `~/.agents/skills/`. When updating a workstation that used
+`~/.codex/skills/`, the manifest retires clean scaffold copies. If it reports an edited legacy copy, compare
+it with the new destination, keep the user's edits there, and resolve the duplicate with the user. Other
+personal skills remain under their existing paths.
 
 ## Steps
 
@@ -42,6 +46,18 @@ The installed hook runs the system copy of the script in isolated Python. Other 
 For this step alone, run `python scaffold.py workstation --codex-managed-hook-only`. After restarting Codex,
 `/hooks` lists the system entry as managed. The project fallback can stay unapproved on this machine.
 With `--home DIR`, setup exercises the installer under `DIR/.scaffold/system-codex` without elevation.
+
+The full setup installs Graphite, Honey, Paper and Vaporwave in `~/.codex/themes/`. In the Codex CLI,
+use `/theme` to preview one on code and diffs and save the selection. For the matching terminal background
+and ANSI colors, select the same color scheme in the Windows Terminal profile.
+
+The full install also delivers an optional custom Codex CLI footer. When the user wants it, register
+`~/.codex/scaffold-footer/codex_footer.py` with `codex mcp add scaffold-footer -- <python> -B -u <script>`
+using absolute paths. Enable `codex features enable tui_extensions_statusline` and select the provider
+with `tui.status_line_provider = { server = "scaffold-footer", tool = "statusline" }` in the user config.
+Restart the CLI. The provider reads the active plan under the displayed thread's project and the last
+request's cached fraction from its local rollout. Until a sample is available the cache field reads `cache unavailable`. To switch back,
+choose the built-in footer in `/statusline`.
 
 ## When the user wants something added
 

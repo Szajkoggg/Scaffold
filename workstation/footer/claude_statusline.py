@@ -35,6 +35,8 @@ import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from plan_reader import active_plans, project_root, read
+
 RESET = "\033[0m"
 BAR_WIDTH = 10
 WINDOWS = {"5h": 5 * 3600, "7d": 7 * 86400}  # length of each limit window, for the pace marker
@@ -165,41 +167,8 @@ def cache_state(cache) -> str:
 
 # ---------------------------------------------------------------- the scaffold's project files (third line)
 
-def project_root(data: dict) -> Path | None:
-    """The scaffolded project the session is in: the nearest folder upwards with .scaffold/manifest.json."""
-    start = (data.get("workspace") or {}).get("project_dir") or data.get("cwd")
-    if not start:
-        return None
-    folder = Path(start)
-    for candidate in (folder, *folder.parents):
-        if (candidate / ".scaffold" / "manifest.json").is_file():
-            return candidate
-    return None
-
-
-def read(path: Path) -> str:
-    try:
-        return path.read_text(encoding="utf-8")
-    except OSError:
-        return ""
-
-
 def plan_state(root: Path) -> str:
-    """The active plan (approved, in progress or stopped) and its ticked steps."""
-    active = []
-    for plan in sorted((root / "docs" / "plans").glob("*.md")):
-        if plan.name == "README.md":
-            continue
-        text = read(plan)
-        status = re.search(r"^Status:\s*(.+?)\s*$", text, re.M)
-        status = status.group(1).lower() if status else ""
-        if not status.startswith(("approved", "in progress", "stopped")):
-            continue
-        steps = re.search(r"^## Steps\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
-        boxes = re.findall(r"^- \[([ xX])\]", steps.group(1) if steps else "", re.M)
-        done = sum(1 for box in boxes if box != " ")
-        name = re.sub(r"^\d{4}-\d{2}-\d{2}-", "", plan.stem)
-        active.append((name, done, len(boxes), status.startswith("stopped")))
+    active = active_plans(root)
     if not active:
         return ""
     name, done, total, stopped = active[0]
@@ -258,7 +227,7 @@ def scaffold_state(version: str) -> str:
 
 
 def third_line(data: dict) -> str:
-    root = project_root(data)
+    root = project_root((data.get("workspace") or {}).get("project_dir") or data.get("cwd"))
     if root is None:
         return ""
     try:

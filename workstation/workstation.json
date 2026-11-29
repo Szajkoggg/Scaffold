@@ -1,7 +1,7 @@
 {
   "skills_dirs": [
     ".claude/skills",
-    ".codex/skills"
+    ".agents/skills"
   ],
   "personal_files": [
     ".claude/CLAUDE.md",
@@ -9,8 +9,20 @@
   ],
   "files": [
     {
-      "from": "claude/statusline.py",
+      "from": "footer/claude_statusline.py",
       "to": ".claude/statusline.py"
+    },
+    {
+      "from": "footer/plan_reader.py",
+      "to": ".claude/plan_reader.py"
+    },
+    {
+      "from": "footer/plan_reader.py",
+      "to": ".codex/scaffold-footer/plan_reader.py"
+    },
+    {
+      "from": "footer/codex_footer.py",
+      "to": ".codex/scaffold-footer/codex_footer.py"
     },
     {
       "from": "claude/notify.py",
@@ -31,6 +43,22 @@
     {
       "from": "claude/themes/vaporwave.json",
       "to": ".claude/themes/vaporwave.json"
+    },
+    {
+      "from": "codex/themes/graphite.tmTheme",
+      "to": ".codex/themes/graphite.tmTheme"
+    },
+    {
+      "from": "codex/themes/honey.tmTheme",
+      "to": ".codex/themes/honey.tmTheme"
+    },
+    {
+      "from": "codex/themes/paper.tmTheme",
+      "to": ".codex/themes/paper.tmTheme"
+    },
+    {
+      "from": "codex/themes/vaporwave.tmTheme",
+      "to": ".codex/themes/vaporwave.tmTheme"
     }
   ],
   "settings": [

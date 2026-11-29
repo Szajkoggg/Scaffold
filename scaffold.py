@@ -300,7 +300,7 @@ class Sync:
                     self.write(dest, data, self.incoming)
                     why = "edited in the project" if recorded else "exists, not from the scaffold"
                     self.note("!", dest, f"{why}: kept; the scaffold's version is in {self.incoming_rel}/{dest}")
-                    new_hash = recorded or current  # keep the old baseline until merged
+                    new_hash = recorded or new_hash  # a pre-existing edit stays a conflict until merged
                 record["hash"] = new_hash
             self.files[dest] = record
         for dest, rec in old_files.items():
@@ -712,6 +712,13 @@ def cmd_workstation(args):
     for rel, src in files_under(ws / "skills"):
         for skills_dir in conf["skills_dirs"]:
             deliveries.append((f"{skills_dir}/{rel}", src, "owned", "workstation"))
+        # A workstation can link both discovery directories to the same folder. Transfer
+        # ownership in the manifest so retiring the old name cannot unlink the active file.
+        old_files = (sync.old or {}).get("files", {})
+        legacy = f".codex/skills/{rel}"
+        dest = f".agents/skills/{rel}"
+        if legacy in old_files and (home / legacy).resolve() == (home / dest).resolve():
+            old_files.setdefault(dest, old_files.pop(legacy))
     for item in conf.get("files", []):
         deliveries.append((item["to"], ws / item["from"], "owned", "workstation"))
     sync.deliver(deliveries)
