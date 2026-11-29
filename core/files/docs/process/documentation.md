@@ -45,13 +45,19 @@ what is planned (`Planned:` in front of what is not built yet); a planned part i
 | `STATUS.md` | Rewritten, never appended | ~60 lines | Detail goes to the plan or topic it links to |
 | Indexes (`DESIGN.md`, READMEs) | One line per entry | ~100 entries | Group entries under headings, or add a sub-index |
 | Topic files (`design/`, `ideas/`) | Edited in place | ~40 KB | Split along headings; update the index |
-| `log/<topic>.md` | Appended | ~40 KB | Older entries to `log/<topic>/<year>.md` |
+| `log/<topic>.md` | Appended | ~40 KB | Archive older entries by year as described below |
 | `GOTCHAS.md` | Appended | ~40 KB | Split into `gotchas/<area>.md` with this file as index |
 | `GLOSSARY.md` | One row per term | ~100 rows | Split by area into `glossary/<area>.md` with this file as index |
 | `HEALTH.md`, "Noticed" | Appended, pruned | ~30 lines | Propose a health-check plan |
 | Plans | One file each | — | Finished ones move to `plans/done/` |
 
 Agents keep these limits when writing, and mention a file past its limit once (`health.md`).
+
+When a topic log passes ~40 KB, leave about 20 KB of the newest entries in the topic file. Move older entries
+whole and in date order to `log/<topic>/<year>.md`. If one year's entries alone exceed ~40 KB, use
+`log/<topic>/<year>-1.md`, `<year>-2.md` and so on, oldest first, keeping each part within ~40 KB.
+Keep the full dated entry list in the topic file and link each entry to its heading wherever it lives.
+Preserve the entry text and fix relative links both inside moved entries and in documents that link to them.
 
 ## Checking
 
@@ -68,6 +74,9 @@ is checked the moment it exists. What each rule applies to is set by path globs,
 | `index` | error | A file in an indexed folder is not linked from its index (`design/` → `DESIGN.md`, `ideas/`, `log/`, `plans/`, `process/` → their READMEs, top-level `docs/*.md` → `docs/README.md`, `process/modules/*.md` → `AGENTS.md`'s Modules list) |
 | `limit` | warning | A file or section is past its limit in "Growth rules" |
 | `placeholder` | warning | Unfinished text remains in an `AGENTS.md` or a top-level `docs/` document |
+
+The `index` rule also checks that each archive in `docs/log/<topic>/` is linked from `docs/log/<topic>.md`.
+Its index setting, `{parent}.md`, uses the archive's repository-relative parent directory.
 
 Code blocks and HTML comments are not prose: links and paths in them are not checked.
 

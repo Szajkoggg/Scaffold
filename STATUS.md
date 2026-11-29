@@ -26,9 +26,10 @@ Updated: 2026-11-27
   updated from a scaffold commit the clone lacks (update; `status` warns). `--stale-ok` goes on.
 - **Wrap-up guard**: tells the agent to wrap up at 90 % context and shows the user a one-line notice;
   `WRAP_UP_GUARD_LOG=1` logs every run. Tested with synthetic readings; not yet seen firing live.
-- **Proposals**: #1, #2 and #5 are implemented locally. Workstation setup installs a managed Codex staging
-  guard. Scratch install, update and invocation pass. Installation on this Windows machine awaits UAC approval.
-  Project hooks remain available. #3, #4, #6 and #7 await a decision.
+- **Proposals**: #1, #2, #5 and #7 are implemented locally. Topic logs can split within a year, and the
+  documentation checker requires every archive part to be linked from its topic. Workstation setup installs a managed
+  Codex staging guard. Scratch install, update and invocation pass. Installation on this Windows machine awaits UAC approval.
+  Project hooks remain available. #3, #4 and #6 await a decision.
 
 ## Next
 

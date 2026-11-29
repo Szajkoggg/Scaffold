@@ -1,11 +1,11 @@
 # Log
 
-**Summary:** What was done and decided, and why, dated, one file per topic. Read a topic's entry list, then only the
+**Summary:** What was done and decided, and why, grouped by topic and date. Read a topic's entry list, then only the
 entries you need; never a log end to end.
 
 ## Conventions
 
-- **One file per topic** (`log/<topic>.md`), named for an area of the project, not a date.
+- **Topic file** (`log/<topic>.md`), named for an area of the project. List its entries by date.
 - **Entries are appended** at the end and not rewritten later. Format:
 
   ```
@@ -15,7 +15,9 @@ entries you need; never a log end to end.
   ```
 
 - **Short**: a few lines. The detail is in the commit, the plan or the design; the entry says where.
-- **Growth**: a file past ~40 KB moves its older entries to `log/<topic>/<year>.md` and keeps a line pointing there.
+- **Growth** follows the [documentation growth rules](../process/documentation.md#growth-rules).
+  Archive older entries by year, in numbered parts when needed. The topic file keeps the newest entries
+  and links to every entry.
 
 ## Topics
 

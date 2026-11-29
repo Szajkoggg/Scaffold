@@ -54,6 +54,7 @@ DEFAULTS: dict = {
         {"index": "docs/DESIGN.md", "files": "docs/design/**/*.md"},
         {"index": "docs/ideas/README.md", "files": "docs/ideas/*.md", "except": ["docs/ideas/README.md"]},
         {"index": "docs/log/README.md", "files": "docs/log/*.md", "except": ["docs/log/README.md"]},
+        {"index": "{parent}.md", "files": "docs/log/*/*.md"},
         {"index": "docs/plans/README.md", "files": "docs/plans/*.md", "except": ["docs/plans/README.md"]},
         {"index": "docs/process/README.md", "files": "docs/process/*.md", "except": ["docs/process/README.md"]},
         {"index": "AGENTS.md", "files": "docs/process/modules/*.md"},
@@ -338,15 +339,35 @@ class Checker:
         if not any(t.lstrip().startswith("**Summary:**") for t in head):
             self.add("error", "summary", doc.rel, 1, "no **Summary:** line near the top")
 
+    def index_targets(self, index: Doc) -> set[str]:
+        base = index.rel.rpartition("/")[0]
+        linked = set()
+        for _, text in index.prose:
+            for raw in LINK.findall(INLINE_CODE.sub("", text)):
+                target = self.norm(base, unquote(raw.partition("#")[0]))
+                if target:
+                    linked.add(target)
+        return linked
+
     def check_indexes(self):
         for entry in self.cfg["indexes"]:
             # "index" is one path, or a list of paths and globs: a member must be linked from at least one of them.
             index_spec = entry["index"] if isinstance(entry["index"], list) else [entry["index"]]
-            index_globs = Globs(index_spec)
             files = Globs([entry["files"]])
+            exceptions = set(entry.get("except", []))
+            members = [r for r in self.docs if files.match(r) and r not in exceptions]
+            if entry["index"] == "{parent}.md":
+                targets_by_topic = {}
+                for member in members:
+                    topic = member.rpartition("/")[0] + ".md"
+                    if topic not in targets_by_topic:
+                        targets_by_topic[topic] = self.index_targets(self.docs[topic]) if topic in self.docs else set()
+                    if member not in targets_by_topic[topic]:
+                        self.add("error", "index", member, 1, f"not linked from its index {topic}")
+                continue
+            index_globs = Globs(index_spec)
             indexes = [d for r, d in self.docs.items() if index_globs.match(r)]
-            skip = set(entry.get("except", [])) | {d.rel for d in indexes}
-            members = [r for r in self.docs if files.match(r) and r not in skip]
+            members = sorted(set(members).difference(d.rel for d in indexes))
             if not members:
                 continue
             named = " or ".join(index_spec)
@@ -356,13 +377,8 @@ class Checker:
                 continue
             linked = set()
             for index in indexes:
-                base = index.rel.rsplit("/", 1)[0] if "/" in index.rel else ""
-                for _, text in index.prose:
-                    for raw in LINK.findall(INLINE_CODE.sub("", text)):
-                        p = self.norm(base, unquote(raw.partition("#")[0]))
-                        if p:
-                            linked.add(p)
-            for m in sorted(members):
+                linked.update(self.index_targets(index))
+            for m in members:
                 if m not in linked:
                     self.add("error", "index", m, 1, f"not linked from its index {named}")
 
