@@ -67,9 +67,13 @@ is checked the moment it exists. What each rule applies to is set by path globs,
 | `summary` | error | A document under `docs/`, or an `AGENTS.md`, has no `**Summary:**` line near the top |
 | `index` | error | A file in an indexed folder is not linked from its index (`design/` → `DESIGN.md`, `ideas/`, `log/`, `plans/`, `process/` → their READMEs, top-level `docs/*.md` → `docs/README.md`, `process/modules/*.md` → `AGENTS.md`'s Modules list) |
 | `limit` | warning | A file or section is past its limit in "Growth rules" |
-| `placeholder` | warning | A `{{placeholder}}` is left in `AGENTS.md` or a top-level document |
+| `placeholder` | warning | Unfinished text remains in an `AGENTS.md` or a top-level `docs/` document |
 
 Code blocks and HTML comments are not prose: links and paths in them are not checked.
+
+The placeholder rule flags `@@WORD@@` in prose. It also flags a line containing only `TODO`, `TBD` or `XXX`,
+optionally followed by a colon and a note. Inline code, fenced examples and HTML comments can quote these markers.
+Scaffold `{{placeholders}}` are checked outside inline code even in fenced blocks, where command templates live.
 
 **Run it** at wrap-up when documents changed, and in the Documentation health check. A project that has CI or a
 pre-commit hook can add it there.
@@ -82,6 +86,7 @@ pre-commit hook can add it there.
   "ignore_paths": [{"path": "config/local.yaml", "why": "created by setup, not in the repository"}],
   "indexes": [{"index": "docs/api/README.md", "files": "docs/api/*.md", "except": []}],
   "limits": [{"files": "docs/HEALTH.md", "section": "Noticed", "max_lines": 50}],
+  "placeholder_patterns": ["<fill in>", {"pattern": "@@\\w+@@", "disabled": true}],
   "summary_exempt": ["docs/generated/**"]
 }
 ```
@@ -90,3 +95,6 @@ Scaffold modules add their own rules in `docs/process/check-docs.d/<module>.json
 scaffold), read before the project's file. Lists are added to the defaults; an `indexes` or `limits` entry with the same `files` (and `section`) as a default
 replaces it, and `"disabled": true` removes it. A path named on purpose although it does not exist goes into
 `ignore_paths` with why, never around the check.
+
+`placeholders` adds file globs. `placeholder_patterns` adds Python regular expressions for prose, one line at a
+time. To disable an inherited expression, use its exact pattern and `"disabled": true` as shown above.

@@ -13,7 +13,7 @@ What each rule applies to is set by path globs: the defaults below, extended by 
 docs/check-docs.json.
 
 Errors (exit 1): broken links, missing anchors, backticked paths that do not exist, documents without a Summary
-line, files missing from their index. Warnings (exit 0; exit 1 with --strict): size limits, unfilled {{placeholders}}.
+line, files missing from their index. Warnings (exit 0; exit 1 with --strict): size limits, unfinished text markers.
 """
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ from urllib.parse import unquote
 
 CONFIG_PATH = "docs/check-docs.json"
 MODULE_CONFIG_DIR = "docs/process/check-docs.d"  # rules delivered by scaffold modules, merged before the project's
+PLACEHOLDER = re.compile(r"\{\{[^}]*\}\}")
 
 DEFAULTS: dict = {
     # Never checked, never counted as link targets' owners.
@@ -66,8 +67,13 @@ DEFAULTS: dict = {
         {"files": "docs/HEALTH.md", "section": "Noticed", "max_lines": 30},
         {"files": "docs/**/*.md", "max_bytes": 40_000},
     ],
-    # Files where a {{placeholder}} left in the prose is reported (warning; error with --strict).
+    # Files checked for unfinished text. Each pattern can be disabled by its exact expression.
     "placeholders": ["**/AGENTS.md", "docs/*.md"],
+    "placeholder_patterns": [
+        PLACEHOLDER.pattern,
+        r"@@\w+@@",
+        r"^\s*(?:TODO|TBD|XXX)(?=\s*(?::|$))",
+    ],
 }
 
 RULES = {
@@ -77,7 +83,7 @@ RULES = {
     "summary": "a document has no **Summary:** line in its first lines",
     "index": "a file is not linked from its index",
     "limit": "a file or section is past its size limit (documentation.md, \"Growth rules\")",
-    "placeholder": "a {{placeholder}} is still unfilled",
+    "placeholder": "an unfinished text marker remains in a document",
 }
 
 
@@ -142,7 +148,6 @@ LINK = re.compile(r"!?\[(?:[^\]\\]|\\.)*\]\(\s*<?([^)\s>]+)>?(?:\s+(?:\"[^\"]*\"
 REF_DEF = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s+.*)?$")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 EXPLICIT_ID = re.compile(r"""<a\s+(?:name|id)=["']([^"']+)["']""")
-PLACEHOLDER = re.compile(r"\{\{[^}]*\}\}")
 PATHLIKE = re.compile(r"^(?:\./)?[\w.@~+-]+(?:/[\w.@~+-]+)*/?$")
 
 
@@ -215,6 +220,7 @@ class Checker:
         self.cfg = config
         self.exclude = Globs(config["exclude"])
         self.ignore = [self._ignore_regex(e) for e in config["ignore_paths"]]
+        self.prose_markers = [re.compile(p) for p in config["placeholder_patterns"] if p != PLACEHOLDER.pattern]
         self.findings: list[Finding] = []
         self.docs: dict[str, Doc] = {}
         self.all_files: set[str] = set()
@@ -402,11 +408,25 @@ class Checker:
     def check_placeholders(self, doc: Doc, globs: Globs):
         if not globs.match(doc.rel):
             return
-        # All lines, code blocks included (commands are placeholders too); inline code is an example, not one.
-        hits = [no for no, line in enumerate(doc.lines, 1) if PLACEHOLDER.search(INLINE_CODE.sub("", line))]
+        hits = {}
+        # Scaffold templates also leave command slots in fenced blocks.
+        if PLACEHOLDER.pattern in self.cfg["placeholder_patterns"]:
+            for no, line in enumerate(doc.lines, 1):
+                match = PLACEHOLDER.search(INLINE_CODE.sub("", line))
+                if match:
+                    hits[no] = match.group()
+        for no, line in doc.prose:
+            code_spans = [span.span() for span in INLINE_CODE.finditer(line)]
+            for pattern in self.prose_markers:
+                for match in pattern.finditer(line):
+                    in_code = any(start < match.end() and end > match.start() for start, end in code_spans)
+                    if match.group().strip() and not in_code:
+                        hits.setdefault(no, match.group().strip())
+                        break
         if hits:
-            self.add("warning", "placeholder", doc.rel, hits[0],
-                     f"{len(hits)} line(s) with unfilled {{{{placeholders}}}}, first here")
+            first = min(hits)
+            self.add("warning", "placeholder", doc.rel, first,
+                     f"{len(hits)} line(s) with unfinished text, found {hits[first]!r} here")
 
     def run(self):
         self.discover()
@@ -433,6 +453,22 @@ def merge_config(cfg: dict, extra: dict) -> None:
         cfg[key] += extra.get(key, [])
     if "summary_required" in extra:
         cfg["summary_required"] = extra["summary_required"]
+    patterns = cfg["placeholder_patterns"]
+    entries = extra.get("placeholder_patterns", [])
+    if not isinstance(entries, list):
+        raise ValueError("placeholder_patterns must be a list")
+    for entry in entries:
+        pattern = entry.get("pattern") if isinstance(entry, dict) else entry
+        if not isinstance(pattern, str) or not pattern:
+            raise ValueError("placeholder_patterns entries need a non-empty pattern string")
+        if pattern in patterns:
+            patterns.remove(pattern)
+        if isinstance(entry, str) or not entry.get("disabled"):
+            try:
+                re.compile(pattern)
+            except re.error as exc:
+                raise ValueError(f"invalid placeholder_patterns expression {pattern!r}: {exc}") from exc
+            patterns.append(pattern)
     for key, ident in (("indexes", ("index", "files")), ("limits", ("files", "section"))):
         for entry in extra.get(key, []):
             same = identity(entry, ident)
@@ -449,7 +485,10 @@ def load_config(root: Path) -> dict:
     sources.append(root / CONFIG_PATH)
     for path in sources:
         if path.exists():
-            merge_config(cfg, json.loads(path.read_text(encoding="utf-8-sig")))
+            try:
+                merge_config(cfg, json.loads(path.read_text(encoding="utf-8-sig")))
+            except ValueError as exc:
+                raise SystemExit(f"{path}: {exc}") from exc
     return cfg
 
 
