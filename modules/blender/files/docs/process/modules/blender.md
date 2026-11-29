@@ -81,6 +81,8 @@ Applied once by the bootstrap; the files are the project's afterwards.
 | Full | Every generator on its standard inputs, then the outputs validated (the `asset-pipeline` validator when that module is used) |
 
 - A run passed when it exited with 0 **and** wrote the outputs it names; both are checked.
+- Include converters and other helpers in the full check. A Python interpreter matching Blender's Python version
+  can syntax-check a script that imports `bpy` without loading Blender (`python -m py_compile <files>`).
 - Blender's output is long: redirect it to `tmp/blender/<name>.log` and report the exit code, the outputs and the
   first error.
 - Runs that share nothing may go in parallel; each uses its own output folder.

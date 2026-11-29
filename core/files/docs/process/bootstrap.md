@@ -31,6 +31,7 @@ rules and the questions: reuse them, do not repeat them.
    check.
 6. **Propose what is missing**, one line each with a recommendation, and do only what the user accepts:
    - a quick and a full check command, if there are none;
+   - a command covering any helper scripts the full check misses, following `testing.md`, "Levels";
    - static analysis with correctness rules (`code.md`);
    - a boundary check for "Rules the code keeps";
    - quieter output for checks that print too much;

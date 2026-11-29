@@ -36,6 +36,8 @@ A project in another stack may keep tools in Python (the scaffold's own `check_d
 - With dependencies: inline script metadata (PEP 723, a `# /// script` block naming them) and `uv run <script>.py`,
   so the script carries its own environment.
 - The same rules as above; ruff runs on them with this module's configuration.
+- For the full check, run `python -m compileall -q -f <scripts-folder>` on each helper-script folder, or
+  `python -m py_compile <files>` on individual scripts. Use the project's target Python version.
 
 ## Repository setup
 

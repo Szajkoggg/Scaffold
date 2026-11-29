@@ -8,7 +8,9 @@ implementation, and output kept short.
 - **Quick**: the checks of what changed (the tests of the touched files, the type check, the linter). Run while
   working and before each commit.
 - **Full**: everything. Run before saying work is done, and at the end of every plan step. Long runs go in the
-  background.
+  background. Include every project-maintained helper script, even those written in another language. At minimum,
+  check each script's syntax with its interpreter or parser (e.g. `bash -n` for Bash or `Parser.ParseFile` for
+  PowerShell, failing on any parse error). When cheap, also run the script with `--help` or its smallest safe input.
 - Both commands are in `AGENTS.md`, "Commands"; details in `docs/WORKING.md`.
 - Runs whose output would be long go to the `check-runner` (`roles/check-runner.md`), which returns the verdict
   only; a failure that is not obvious goes to the `investigator` (`roles/investigator.md`).
