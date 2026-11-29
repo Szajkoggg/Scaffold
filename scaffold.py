@@ -172,7 +172,10 @@ class Module:
             for rel, src in files_under(files):
                 if rel.endswith("/.DS_Store"):
                     continue
-                out.append((rel, src, "seed" if matches(rel, self.seed) else "owned"))
+                kind = "seed" if matches(rel, self.seed) else "owned"
+                if rel == ".codex/hooks.json":
+                    kind = "merged"
+                out.append((rel, src, kind))
         skills = self.path / "skills"
         if skills.is_dir():
             for rel, src in files_under(skills):
@@ -266,6 +269,11 @@ class Sync:
             if dest in seen:
                 sys.exit(f"two modules deliver {dest}: {seen[dest]} and {module}")
             seen[dest] = module
+            if kind == "merged":
+                previous = old_files.get(dest, {}).get("settings", {})
+                shipped = merge_settings(self, dest, [src], previous)
+                self.files[dest] = {"module": module, "kind": kind, "settings": shipped}
+                continue
             data = self.content(src, kind)
             new_hash = digest(data)
             target = self.root / dest
@@ -299,6 +307,10 @@ class Sync:
             if dest in self.files:
                 continue
             target = self.root / dest
+            if rec.get("kind") == "merged" and target.exists():
+                remaining = merge_settings(self, dest, [], rec["settings"])
+                if remaining:
+                    self.files[dest] = rec  # retry after the project repairs its JSON
             if rec.get("kind") == "owned" and target.exists():
                 if digest(target.read_bytes()) == rec.get("hash") or self.force:
                     if not self.dry:
@@ -381,7 +393,7 @@ def drop_stale(base: dict, old: dict, new: dict, path="") -> list[str]:
     return changed
 
 
-def merge_settings(sync: Sync, rel: str, fragments: list[Path]) -> dict:
+def merge_settings(sync: Sync, rel: str, fragments: list[Path], previous: dict) -> dict:
     """Merge the modules' settings fragments into the project's settings; returns what the scaffold now ships, recorded
     in the manifest so the next update can remove entries it no longer ships."""
     shipped: dict = {}
@@ -392,8 +404,8 @@ def merge_settings(sync: Sync, rel: str, fragments: list[Path]) -> dict:
         current = json.loads(target.read_text(encoding="utf-8-sig")) if target.exists() else {}
     except ValueError as e:
         sync.note("!", rel, f"not valid JSON ({e}): scaffold settings not merged")
-        return (sync.old or {}).get("settings", {})
-    removed = drop_stale(current, (sync.old or {}).get("settings", {}), shipped)
+        return previous
+    removed = drop_stale(current, previous, shipped)
     added = deep_merge(current, shipped)
     if removed or added:
         if not sync.dry:
@@ -435,7 +447,8 @@ def project_sync(root: Path, names: list[str], args, title: str):
     # Claude Code settings the modules bring (hooks, permissions): merged into the project's seed settings on every
     # apply and update, appending what is missing and keeping the project's own entries.
     fragments = [m.path / "settings.json" for m in (mods[n] for n in order) if (m.path / "settings.json").exists()]
-    shipped_settings = merge_settings(sync, ".claude/settings.json", fragments) if fragments else {}
+    previous = (sync.old or {}).get("settings", {})
+    shipped_settings = merge_settings(sync, ".claude/settings.json", fragments, previous) if fragments else {}
 
     # Health ledger rows the modules bring (added once; the project owns them after).
     rows = [(n, h) for n in order for h in mods[n].health]

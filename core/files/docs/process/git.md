@@ -4,6 +4,9 @@
 pushed unless the user asks.
 
 - **Stage explicit paths.** Never `git add -A` or `git add .`: other sessions and tools leave files in the tree.
+  Stage the intended files with `git add -- <files>`, then commit the index. Claude Code and local Codex run a
+  `PreToolUse` hook that rejects blanket staging and `git commit -a` in direct shell commands. In Codex, trust
+  the project and review the hook in `/hooks` after installation or a change to its definition.
 - **Do not touch what you did not change.** Uncommitted changes you did not make are not reverted, tidied or
   committed; ask about them.
 - **Commit messages**: a subject line in the imperative (about 70 characters at most) and a body that says why, and
