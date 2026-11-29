@@ -5,7 +5,7 @@ Registered in .claude/settings.json for UserPromptSubmit and PostToolUse, run by
 workstation setup) or else `python`. Hooks are not told how full the context is; the status line is. The workstation
 status line writes `used_percentage` for each session to <temp>/claude-context/<session_id>.json, and this hook
 reads it. Without that file (another status line, or none)
-the hook does nothing. Codex has no equivalent: its hooks see no context fill.
+the hook does nothing. Codex uses its own transcript-based guard.
 
 The warning is given once per session and armed again when the context drops 10 points below the threshold
 (after a compaction). When it fires, the user sees a one-line notice in the chat as well. WRAP_UP_GUARD_LOG=1 appends

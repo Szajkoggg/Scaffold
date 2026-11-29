@@ -26,10 +26,12 @@ Do this at the start of a session, before the first change. Keep it cheap: summa
 
 ## Wrap-up
 
-When the user ends the session, asks for a wrap-up, a plan or task is finished, or the context is nearly full (the
-`wrap_up_guard` hook says so at 90 %, once per session, with the workstation status line, and shows the user a
-one-line notice; `WRAP_UP_GUARD_AT` changes the threshold, `WRAP_UP_GUARD_LOG=1` logs every run to
-`<temp>/claude-context/guard.log`):
+Wrap up when the user ends the session, asks for a wrap-up, a plan or task finishes, or context is nearly full.
+Claude Code warns at 90% using the workstation status line. Local Codex checks the most recent token count in
+the session transcript after tools, on prompt submission and at turn end. It warns at an estimated 85% of the
+reported window. A missing reading or a sudden jump to compaction can leave no warning. Trust the project and
+its hooks in Codex (`/hooks`) to enable them. Both guards accept `WRAP_UP_GUARD_AT` as a percentage and rearm
+after usage drops more than ten points below it. Claude diagnostics use `WRAP_UP_GUARD_LOG=1`.
 
 A session that only wrote plans beside another session's work wraps up as "Two sessions in one tree" says.
 
