@@ -35,6 +35,14 @@ Workstation setup sets Codex's user defaults to `approval_policy = "on-request"`
 `approvals_reviewer = "auto_review"` ("Approve for me"). Explicit user settings take precedence.
 To install just these defaults on an existing machine, run `python scaffold.py workstation --codex-approvals-only`.
 
+Full workstation setup installs the shared Git staging guard as a system Codex hook for all local users.
+It requests OS administrator approval when the machine copy needs changing. Windows needs a machine-installed
+Python with administrator-owned files. On macOS and Linux the installer prefers `/usr/bin/python3`.
+The installed hook runs the system copy of the script in isolated Python. Other system hooks stay in place.
+For this step alone, run `python scaffold.py workstation --codex-managed-hook-only`. After restarting Codex,
+`/hooks` lists the system entry as managed. The project fallback can stay unapproved on this machine.
+With `--home DIR`, setup exercises the installer under `DIR/.scaffold/system-codex` without elevation.
+
 ## When the user wants something added
 
 A personal setting, skill or rule the user wants on every computer goes into `workstation/` in the scaffold

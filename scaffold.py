@@ -686,6 +686,17 @@ def cmd_workstation(args):
     check_clone(args)
     home = Path(args.home).expanduser().resolve() if args.home else Path.home()
     ws = HOME / "workstation"
+    if not (args.codex_approvals_only or args.codex_footer_only):
+        hook_setup = [sys.executable, "-I", "-S", "-B", str(ws / "managed_hook.py")]
+        if args.home:
+            hook_setup.extend(["--scratch-home", str(home)])
+        if args.dry_run:
+            hook_setup.append("--dry-run")
+        result = subprocess.run(hook_setup, check=False)  # noqa: S603 - bundled workstation installer
+        if result.returncode:
+            sys.exit(result.returncode)
+        if args.codex_managed_hook_only:
+            return
     conf = json.loads((ws / "workstation.json").read_text(encoding="utf-8"))
     sync = Sync(home, WORKSTATION_MANIFEST, ".scaffold/incoming-workstation", args.dry_run, args.force,
                 {"SCAFFOLD_HOME": HOME.as_posix()})
@@ -843,6 +854,7 @@ def main(argv=None):
     only = p.add_mutually_exclusive_group()
     only.add_argument("--codex-footer-only", action="store_true", help="install only the native Codex CLI footer")
     only.add_argument("--codex-approvals-only", action="store_true", help="install only Codex approval defaults")
+    only.add_argument("--codex-managed-hook-only", action="store_true", help="install only the system Git staging hook")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--force", action="store_true")
     p.add_argument("--stale-ok", action="store_true", help="go on although the scaffold clone is behind")

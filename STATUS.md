@@ -26,9 +26,9 @@ Updated: 2026-11-27
   updated from a scaffold commit the clone lacks (update; `status` warns). `--stale-ok` goes on.
 - **Wrap-up guard**: tells the agent to wrap up at 90 % context and shows the user a one-line notice;
   `WRAP_UP_GUARD_LOG=1` logs every run. Tested with synthetic readings; not yet seen firing live.
-- **Proposals**: #1, #2 and #5 are implemented locally. The shared staging guard is registered for Claude Code
-  and Codex. Codex CLI 0.172.0 discovers it in a scratch project and requires hook trust. #3, #4, #6 and #7
-  await a decision.
+- **Proposals**: #1, #2 and #5 are implemented locally. Workstation setup installs a managed Codex staging
+  guard. Scratch install, update and invocation pass. Installation on this Windows machine awaits UAC approval.
+  Project hooks remain available. #3, #4, #6 and #7 await a decision.
 
 ## Next
 
