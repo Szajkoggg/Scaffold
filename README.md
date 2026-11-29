@@ -40,6 +40,7 @@ A module (and `core`) is a folder with:
 | `files/.codex/hooks.json` | Codex project hooks merged on apply and update. The manifest tracks the shipped entries so projects can keep additional hooks in the same file. |
 | `files/**` | The same path in the project |
 | `skills/<name>/` | `.claude/skills/<name>/` and `.agents/skills/<name>/` (Claude Code and Codex) |
+| `files/.codex/agents/<name>.toml` | Named Codex project agent pointing to the shared role |
 | `agents/<name>.md` | `.claude/agents/<name>.md` |
 | `NOTES.md` | Not delivered: design notes while the module is a stub |
 

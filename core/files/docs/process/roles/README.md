@@ -1,7 +1,7 @@
 # Roles
 
 **Summary:** The agents this project uses, one file each: what the agent does, what it is given, what it must not do,
-and how it reports. The tools' agent files (`.claude/agents/`) are thin wrappers that point here, so every model
+and how it reports. The tools' agent files (`.claude/agents/` and `.codex/agents/`) are thin wrappers that point here, so every model
 follows the same text.
 
 ## Core roles
@@ -32,7 +32,9 @@ Modules add roles of their own; each is listed in its module's document (`AGENTS
 ## Calling a role
 
 - **Claude Code**: the subagent of the same name (`.claude/agents/<role>.md`).
-- **Codex, or any tool without subagents**: run the role in a fresh session, either a new chat or a non-interactive
+- **Codex**: spawn the named project agent in `.codex/agents/<role>.toml` when a workflow calls for the role.
+  Give it the brief and collect its report. The wrappers set reasoning effort and inherit the configured model.
+- **When named agents are unavailable**: run the role in a fresh session, either a new chat or a non-interactive
   run of the tool (for Codex, `codex exec`) with the prompt "Follow `docs/process/roles/<role>.md`." and the inputs
   the role asks for. Read its report back from its output.
 - **Model and effort**: the "Runs at" column (above, and in each module's Agents table). The Claude wrappers set them (`model`, `effort`, and a `color` for the

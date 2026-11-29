@@ -82,6 +82,8 @@ The code is the agent's: keeping it to these is part of every task. Rules and si
 - **Documentation**: what goes where and how each document grows: `docs/process/documentation.md`.
 - **The scaffold improves from projects**: a generic improvement found here (a process document that misled, a
   template bug, a missing tool fact) is proposed with the `scaffold-propose` skill; project rules stay here.
+- **Delegation**: spawn the named agent when a workflow calls for its role. Before closing a plan that changed
+  code, spawn the reviewer with the diff and acceptance criteria (`docs/process/review.md`).
 - **Context and tokens**: `docs/process/context.md`.
 - **Tools: a CLI or a script before an MCP server.** MCP only for what no command can do, and say why
   (`docs/process/context.md`, "Tools").

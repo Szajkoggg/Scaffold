@@ -97,3 +97,4 @@ Created: YYYY-MM-DD
 - In attended mode, report after each step in a line or two and continue unless the user stops you, or the step
   ended at a point the user should look at (a visible change, a decision).
 - The last step of every plan that changed code is a tidy-up of what the plan changed (`code.md`, "Tidying").
+  Spawn the reviewer on the whole change and resolve its findings before closing the plan (`review.md`).

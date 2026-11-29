@@ -36,7 +36,7 @@ empty once approved.>
   - Do: README for users, `docs/WORKING.md` for new commands or settings, the design topic for decisions.
   - Done when: a reader can use and change the feature from the docs.
 - [ ] N. Tidy and review
-  - Do: review the plan's whole diff with fresh eyes and simplify (`code.md`, "Tidying"); offer an independent
+  - Do: review the plan's whole diff with fresh eyes and simplify (`code.md`, "Tidying"); run an independent
     review (`review.md`).
   - Done when: the full check passes; findings fixed or listed.
 
