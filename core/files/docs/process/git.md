@@ -4,7 +4,9 @@
 pushed unless the user asks.
 
 - **Stage explicit paths.** Never `git add -A` or `git add .`: other sessions and tools leave files in the tree.
-  Stage the intended files with `git add -- <files>`, then commit the index. Claude Code and local Codex run a
+  Stage the intended files with `git add -- <files>`, then commit the index. While another session works in the
+  same tree the index is shared: name the files on the commit too (`git commit -m "<message>" -- <files>`), which
+  leaves what the other session staged where it is. Claude Code and local Codex run a
   `PreToolUse` hook that rejects blanket staging and `git commit -a` in direct shell commands. A scaffolded
   workstation enforces this rule through its managed Codex hook. On other machines, trust the project and
   approve its staging hook in `/hooks`.

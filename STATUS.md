@@ -9,7 +9,8 @@ Updated: 2026-11-27
 
 ## Now
 
-- **Core**: rules, nine principles, sessions, plans (open questions with defaults, a length guide), research,
+- **Core**: rules, nine principles, sessions (two can share a tree when one only writes plans), plans (open
+  questions with defaults, a length guide, a folder for the material a plan refers to), research,
   documentation with its checker, health, eight agent roles with model and effort, six plan templates.
 - **Review**: the reviewer reads a change by a method (whole functions, deletions, peers, inputs), checks it against
   its plan (missing, different, extra), reviews plans before approval on offer, raises the bar on later rounds, and

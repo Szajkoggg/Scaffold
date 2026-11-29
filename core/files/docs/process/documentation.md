@@ -13,6 +13,7 @@ the documentation stays cheap to read as the project grows.
 | How the system is built and why | `docs/design/<topic>.md`, listed in `docs/DESIGN.md` |
 | An idea, or the user's decision on one | `docs/ideas/<topic>.md` |
 | Work being planned or done | `docs/plans/` |
+| Pictures, mock-ups and trial assets a plan refers to | `docs/plans/<plan-slug>/` (`planning.md`, "Material") |
 | What was done or decided, when | `docs/log/<topic>.md` |
 | A domain term and its name in code | `docs/GLOSSARY.md` |
 | A quirk that cost time | `docs/GOTCHAS.md` |
@@ -49,7 +50,7 @@ what is planned (`Planned:` in front of what is not built yet); a planned part i
 | `GOTCHAS.md` | Appended | ~40 KB | Split into `gotchas/<area>.md` with this file as index |
 | `GLOSSARY.md` | One row per term | ~100 rows | Split by area into `glossary/<area>.md` with this file as index |
 | `HEALTH.md`, "Noticed" | Appended, pruned | ~30 lines | Propose a health-check plan |
-| Plans | One file each | — | Finished ones move to `plans/done/` |
+| Plans | One file each, with a folder for its material | — | Finished ones move to `plans/done/` with their folders |
 
 Agents keep these limits when writing, and mention a file past its limit once (`health.md`).
 
