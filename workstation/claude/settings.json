@@ -4,6 +4,10 @@
     "command": "\"{{PYTHON}}\" \"{{HOME}}/.claude/statusline.py\"",
     "refreshInterval": 60
   },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
   "hooks": {
     "UserPromptSubmit": [
       {
