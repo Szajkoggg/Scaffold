@@ -8,6 +8,9 @@ Reads the status line JSON on stdin (https://code.claude.com/docs/en/statusline.
 
 - Colours run evenly from green through yellow and orange to red in OKLCH (equally bright, readable on light and
   dark backgrounds): each bar cell has the colour of its position, the percentage the colour of its value.
+- Every usage window Claude Code reports gets a bar, including ones added later: five_hour is "5h", seven_day "7d",
+  spend_limit "spend", and a variant such as seven_day_<model> or a group of windows per model is labelled from
+  its key ("7d <model>"). Claude Code does not report per-model limits today, so only 5h and 7d show for a plan.
 - The │ in a limit bar is the pace marker: how much of the window's time has passed. Fill ahead of it means the
   limit is being used faster than it renews.
 - ●n changed files, ↑n commits not pushed, ↓n commits not pulled. "wt" names the git worktree, if any.
@@ -39,7 +42,10 @@ from plan_reader import active_plans, project_root, read
 
 RESET = "\033[0m"
 BAR_WIDTH = 10
-WINDOWS = {"5h": 5 * 3600, "7d": 7 * 86400}  # length of each limit window, for the pace marker
+# Usage windows by key prefix: the label and the window's length (for the pace marker). A key that extends a prefix
+# (seven_day_<model>) keeps its label and length; spend_limit takes its length from its "period".
+WINDOWS = {"five_hour": ("5h", 5 * 3600), "seven_day": ("7d", 7 * 86400), "spend_limit": ("spend", None)}
+PERIODS = {"daily": 86400, "weekly": 7 * 86400, "monthly": 30 * 86400}
 WRAP_UP_AT = 70
 
 
@@ -97,8 +103,9 @@ def duration(seconds: float) -> str:
     return f"{days}d{hours}h" if days else f"{hours}h{minutes:02d}m" if hours else f"{max(minutes, 1)}m"
 
 
-def bar(label: str, percent, resets_at=None) -> tuple[str, str]:
-    """The bar with its label, and an extra (countdown or hint) that is dropped first when space is short."""
+def bar(label: str, percent, resets_at=None, window: float | None = None) -> tuple[str, str]:
+    """The bar with its label, and an extra (countdown or hint) that is dropped first when space is short.
+    window is the limit window's length in seconds, for the pace marker."""
     if not isinstance(percent, (int, float)):
         return "", ""
     p = max(0.0, min(100.0, float(percent)))
@@ -106,15 +113,41 @@ def bar(label: str, percent, resets_at=None) -> tuple[str, str]:
     cells = [f"{colour((i + 0.5) / BAR_WIDTH * 100)}█" if i < filled else f"{GREY}░" for i in range(BAR_WIDTH)]
     extra = ""
     reset = epoch(resets_at)
-    if label in WINDOWS and reset is not None:
+    if window and reset is not None:
         left = reset - time.time()
         if left > 0:
-            passed = 1 - min(1.0, left / WINDOWS[label])
+            passed = 1 - min(1.0, left / window)
             cells.insert(round(passed * BAR_WIDTH), f"{RESET}│")  # the pace marker: the time already passed
             extra = f" {GREY}↻ {duration(left)}{RESET}"
     if label == "ctx" and p >= WRAP_UP_AT:
         extra = f" {colour(p)}wrap up?{RESET}"
-    return f"{GREY}{label}{RESET} {''.join(cells)}{RESET} {colour(p)}{p:.0f}%{RESET}", extra
+    return f"{GREY}{label}{RESET} {''.join(cells)}{RESET} {colour(p)}{float(percent):.0f}%{RESET}", extra
+
+
+def window_name(key: str, window: dict) -> tuple[str, float | None]:
+    """The label and length of a usage window from its key: seven_day is "7d", seven_day_fable "7d fable"."""
+    for prefix, (short, length) in WINDOWS.items():
+        if key == prefix or key.startswith(prefix + "_"):
+            rest = key[len(prefix):].strip("_").replace("_", " ")
+            if length is None:
+                length = PERIODS.get(str(window.get("period", "")).lower())
+            return (f"{short} {rest}" if rest else short), length
+    return key.replace("_", " "), None
+
+
+def limit_bars(limits, depth: int = 0) -> list[tuple[str, str]]:
+    """A bar for every usage window in rate_limits, in the order given. A window has used_percentage; an object
+    of windows instead (one per model, say) is read one level down, its keys joined to the group's."""
+    bars = []
+    for key, window in (limits.items() if isinstance(limits, dict) else ()):
+        if not isinstance(window, dict):
+            continue
+        if "used_percentage" in window:
+            label, length = window_name(str(key), window)
+            bars.append(bar(label, window["used_percentage"], window.get("resets_at"), length))
+        elif depth == 0:
+            bars += limit_bars({f"{key}_{k}": v for k, v in window.items()}, depth + 1)
+    return [b for b in bars if b[0]]
 
 
 def git_state(cwd: str) -> str:
@@ -312,13 +345,8 @@ def main() -> None:
         with open(os.path.expanduser("~/.claude/statusline-last.json"), "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
     share_context(data)
-    limits = data.get("rate_limits") or {}
-    five, seven = limits.get("five_hour") or {}, limits.get("seven_day") or {}
-    bars = [b for b in (
-        bar("ctx", (data.get("context_window") or {}).get("used_percentage")),
-        bar("5h", five.get("used_percentage"), five.get("resets_at")),
-        bar("7d", seven.get("used_percentage"), seven.get("resets_at")),
-    ) if b[0]]
+    context = bar("ctx", (data.get("context_window") or {}).get("used_percentage"))
+    bars = ([context] if context[0] else []) + limit_bars(data.get("rate_limits"))
     width = int(os.environ.get("COLUMNS", "120")) - 4
     second = "   ".join(text + extra for text, extra in bars)
     if visible_length(second) > width:
