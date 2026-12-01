@@ -14,6 +14,11 @@ implementation, and output kept short.
 - Both commands are in `AGENTS.md`, "Commands"; details in `docs/WORKING.md`.
 - Runs whose output would be long go to the `check-runner` (`roles/check-runner.md`), which returns the verdict
   only; a failure that is not obvious goes to the `investigator` (`roles/investigator.md`).
+- **Stopping a background run** (a check, a build, a probe, or the `check-runner` running one) does not stop what it
+  started: on Windows its child processes go on (the check script, the test runner, the test host), nothing says so,
+  and a test host left running locks the test assembly so the next build fails. Whoever stops a run then lists what
+  it left (`Get-CimInstance Win32_Process` by `ParentProcessId`, or `tasklist`) and ends the tree from its root
+  (`taskkill //PID <root> //T //F` from Git Bash).
 
 ## Tests
 

@@ -21,7 +21,8 @@ verdict: pass or fail, the first failure with where it is, and the time taken.
 1. Read the commands in `AGENTS.md`, "Commands", and the "Checks" section of each module document.
 2. Run the requested level, with output to `tmp/checks/<name>.log`.
 3. On failure, read the log and find the first real failure (not the cascade after it).
-4. Make sure nothing you started is still running.
+4. Make sure nothing you started is still running. If this agent is stopped instead, the caller cleans up what it
+   left (`docs/process/testing.md`, "Levels").
 
 ## Report
 
